@@ -1,0 +1,88 @@
+import pygame
+import random
+
+# --- Config ---
+WIDTH, HEIGHT = 800, 600
+CELL_SIZE = 10
+GRID_WIDTH = WIDTH // CELL_SIZE
+GRID_HEIGHT = HEIGHT // CELL_SIZE
+DENSITY = 0.25
+FPS = 10
+
+pygame.init()
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+clock = pygame.time.Clock()
+
+
+def random_grid():
+    return [
+        [1 if random.random() < DENSITY else 0 for _ in range(GRID_WIDTH)]
+        for _ in range(GRID_HEIGHT)
+    ]
+
+
+def count_neighbors(grid, x, y):
+    cnt = 0
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dx == 0 and dy == 0:
+                continue
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT:
+                cnt += grid[ny][nx]
+    return cnt
+
+
+def step(grid):
+    new = [[0]*GRID_WIDTH for _ in range(GRID_HEIGHT)]
+    for y in range(GRID_HEIGHT):
+        for x in range(GRID_WIDTH):
+            n = count_neighbors(grid, x, y)
+            alive = grid[y][x]
+            if alive and n in (2, 3):
+                new[y][x] = 1
+            elif not alive and n == 3:
+                new[y][x] = 1
+    return new
+
+
+def draw(grid):
+    screen.fill((0, 0, 0))
+    for y in range(GRID_HEIGHT):
+        for x in range(GRID_WIDTH):
+            if grid[y][x]:
+                rect = pygame.Rect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+                pygame.draw.rect(screen, (200, 200, 200), rect)
+    pygame.display.flip()
+
+
+def main():
+    grid = random_grid()
+    running = True
+    paused = False
+
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                paused = not paused
+
+            if pygame.mouse.get_pressed()[0]:
+                mx, my = pygame.mouse.get_pos()
+                gx, gy = mx // CELL_SIZE, my // CELL_SIZE
+                if 0 <= gx < GRID_WIDTH and 0 <= gy < GRID_HEIGHT:
+                    grid[gy][gx] = 1
+
+        if not paused:
+            grid = step(grid)
+
+        draw(grid)
+        clock.tick(FPS)
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
